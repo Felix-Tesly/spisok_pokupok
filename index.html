@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Продукты и бюджет</title>
+<meta name="description" content="Список покупок на неделю с ценами: бюджет, отметки о покупке, актуальность цен.">
+<meta name="theme-color" content="#2f6b57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --ink:#18211d;--muted:#68786f;--paper:#eef1ec;--card:#ffffff;--sage:#2f6b57;--sage-deep:#204f40;
+  --sage-soft:#e3ede6;--apricot:#bd6236;--apricot-soft:#f7e7dd;--line:#dae2d9;--radius:16px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);background-image:radial-gradient(1200px 600px at 15% -10%,#fff 0%,rgba(255,255,255,0) 60%);line-height:1.5;font-size:16px;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit}
+input,select{font:inherit}
+
+.top{border-bottom:1px solid var(--line);background:rgba(255,255,255,.75);backdrop-filter:blur(8px);position:sticky;top:0;z-index:20}
+.top-in{max-width:1120px;margin:0 auto;padding:22px 24px 16px;display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap}
+h1{font-size:clamp(24px,3.2vw,34px);letter-spacing:-.02em;font-weight:650;line-height:1.15}
+.sub{margin-top:6px;color:var(--muted);font-size:14.5px;max-width:60ch}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover{background:#f7faf7;border-color:#c3d0c6}
+.btn-primary{background:var(--sage);border-color:var(--sage);color:#fff;font-weight:600}
+.btn-primary:hover{background:var(--sage-deep);border-color:var(--sage-deep)}
+.btn-ghost-danger{color:#a24a2c}
+:focus-visible{outline:2px solid var(--sage);outline-offset:2px}
+
+.wrap{max-width:1120px;margin:0 auto;padding:24px 24px 72px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px}
+.stat .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+.stat .v{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-.03em;margin-top:3px}
+.stat .v small{font-size:12px;color:var(--muted);font-weight:400;letter-spacing:0}
+.stat .s{font-size:12px;color:var(--muted);margin-top:2px}
+.stat .bar{height:6px;border-radius:999px;background:#e6ece6;margin-top:8px;overflow:hidden}
+.stat .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7fb59b,#2f6b57);border-radius:999px;transition:width .25s}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;box-shadow:0 1px 2px rgba(24,33,29,.04)}
+.card h2{font-size:16px;font-weight:640;letter-spacing:-.01em}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.filters{display:inline-flex;gap:4px;background:#e6ece6;padding:3px;border-radius:10px}
+.fchip{border:none;background:transparent;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;color:#5b6d63;cursor:pointer}
+.fchip[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(24,33,29,.12)}
+.head-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+
+.table-wrap{overflow-x:auto;margin:0 -6px}
+.ptable{width:100%;border-collapse:collapse;min-width:720px;font-size:14px}
+.ptable th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:4px 8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptable td{padding:8px;border-bottom:1px solid #edf1ec;vertical-align:middle}
+.ptable tr:last-child td{border-bottom:none}
+.ptable .num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.ptable td.c,.ptable th.c{width:34px;text-align:center}
+.ptable tr.done .pname,.ptable tr.done .sum{color:#9aa9a0;text-decoration:line-through}
+.ptable tr.done .sum{text-decoration:none}
+.ptable tr.done{background:#fafcfa}
+.pname{font-weight:600;line-height:1.35}
+.pnote{display:block;width:100%;min-width:230px;border:1px solid transparent;background:transparent;font:inherit;font-size:12px;color:var(--muted);padding:3px 4px;margin:2px 0 0 -4px;border-radius:6px}
+.pnote:hover{border-color:var(--line);background:#fff}
+.pnote:focus{border-color:var(--sage);background:#fff;color:var(--ink);outline:none;box-shadow:0 0 0 3px rgba(47,107,87,.12)}
+.cat{display:inline-block;font-size:11px;font-weight:500;color:#5b6d63;background:#f1f5f1;border:1px solid #e3ebe4;border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap;vertical-align:1px}
+.ptable input[type=number]{width:72px;border:1px solid var(--line);border-radius:8px;background:#fcfdfb;padding:6px 8px;text-align:right;font-family:var(--mono);font-size:13.5px;color:var(--ink)}
+.ptable input[type=number]:focus{border-color:var(--sage);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(47,107,87,.12)}
+.ptable .price{width:82px}
+.ptable input.qty::-webkit-outer-spin-button,.ptable input.qty::-webkit-inner-spin-button{opacity:.5}
+.ptable input.chk{width:17px;height:17px;accent-color:var(--sage);cursor:pointer}
+.sum{font-weight:600;color:var(--sage-deep)}
+.sum.none{color:#b3c0b7;font-weight:400}
+.age{font-family:var(--mono);font-size:11.5px;color:#8a9a90;white-space:nowrap}
+.age.old{color:var(--apricot);font-weight:600}
+.del{background:none;border:none;color:#b9c6bd;font-size:18px;line-height:1;cursor:pointer;border-radius:7px;height:26px;width:26px;padding:0}
+.del:hover{color:var(--apricot);background:var(--apricot-soft)}
+.empty{text-align:center;color:var(--muted);padding:26px 10px;font-size:14px}
+.hint{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+.save-note{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:1em}
+.save-note.error{color:#b0432f;font-weight:600}
+
+.addform{display:grid;grid-template-columns:minmax(180px,2fr) 1fr 88px 92px 100px auto;gap:8px;margin-top:12px;align-items:center}
+.addform input,.addform select{border:1px solid var(--line);border-radius:10px;background:#fcfdfb;padding:9px 10px;font-size:14px;color:var(--ink);width:100%}
+.addform input:focus,.addform select:focus{border-color:var(--sage);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(47,107,87,.12)}
+.addform input.invalid{border-color:#c0483a;background:#fff8f6}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,14px);background:#18211d;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:900px){
+  .top{position:static;backdrop-filter:none;background:#fff}
+  .top-in{padding:18px 16px 12px}
+  .wrap{padding:16px 16px 60px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .addform{grid-template-columns:1fr 1fr}
+  .addform input:first-child{grid-column:1/-1}
+  .addform .btn{grid-column:1/-1}
+  .card{padding:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+  body{background:#fff}
+  .top{position:static;background:#fff}
+  .acts,.filters,.addform,#addCard .hint,#addCard .save-note,.del{display:none!important}
+  .ptable input[type=number]{border:none;background:transparent;width:auto}
+  .card,.stat{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>Продукты и бюджет</h1>
+      <p class="sub">Закупка на неделю: что купить, сколько стоит и что уже отмечено. Цены и количество правятся прямо в таблице — итог пересчитывается сам.</p>
+    </div>
+    <div class="acts">
+      <button class="btn" id="installBtn" type="button" hidden>Установить приложение</button>
+      <button class="btn" id="exportBtn" type="button">Экспорт CSV</button>
+      <button class="btn" id="printBtn" type="button">Печать</button>
+      <button class="btn" id="uncheckBtn" type="button">Снять отметки</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="stats" aria-label="Сводка бюджета">
+    <div class="stat"><div class="k">Итого за неделю</div><div class="v" id="totalWeek">—</div><div class="s" id="totalHint">—</div></div>
+    <div class="stat"><div class="k">В месяц (30 дней)</div><div class="v" id="totalMonth">—</div><div class="s">≈ 4,3 недели · на двоих</div></div>
+    <div class="stat"><div class="k">На человека в день</div><div class="v" id="perDay">—</div><div class="s">двое, 7 дней</div></div>
+    <div class="stat"><div class="k">На человека в месяц</div><div class="v" id="perMonth">—</div><div class="s">30 дней</div></div>
+    <div class="stat"><div class="k">Куплено</div><div class="v" id="boughtCount">—</div><div class="bar"><i id="boughtBar"></i></div></div>
+    <div class="stat"><div class="k">Без цены</div><div class="v" id="noPriceCount">—</div><div class="s">впиши цену — попадут в итог</div></div>
+  </section>
+
+  <section class="card" aria-labelledby="listTitle">
+    <div class="card-head">
+      <h2 id="listTitle">Список закупки</h2>
+      <div class="head-tools">
+        <div class="filters" id="filters" role="group" aria-label="Фильтр списка">
+          <button type="button" class="fchip" data-f="all" aria-pressed="true">Все</button>
+          <button type="button" class="fchip" data-f="need" aria-pressed="false">К покупке</button>
+          <button type="button" class="fchip" data-f="done" aria-pressed="false">Куплено</button>
+        </div>
+        <button class="btn" id="resetListBtn" type="button">Список из меню</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="ptable">
+        <thead>
+          <tr>
+            <th class="c" scope="col"><span aria-hidden="true">✓</span><span class="sr">Куплено</span></th>
+            <th scope="col">Продукт</th>
+            <th scope="col" class="num">Кол-во</th>
+            <th scope="col">Ед.</th>
+            <th scope="col" class="num">Цена за ед.</th>
+            <th scope="col" class="num">Сумма</th>
+            <th scope="col">Цена от</th>
+            <th scope="col"><span class="sr">Удалить</span></th>
+          </tr>
+        </thead>
+        <tbody id="itemList"></tbody>
+      </table>
+    </div>
+    <p class="hint">Список собран по меню на неделю на двоих: количества и продукты соответствуют меню (яйца, курица, крупы, овощи, специи). Цену и количество можно менять прямо в строке; кнопка «Список из меню» возвращает план по умолчанию. Дата показывает, когда цену обновляли: старше 30 дней подсвечивается — пора проверить в магазине.</p>
+    <p class="hint"><b>Хлеб на неделю — 4 буханки (рецепт на 500 г муки):</b> мука 2 кг, вода 1,2 л, соль ≈ 35 г, дрожжи сухие 28 г (4 пакетика по 7 г), масло растительное 4 ст. л. ≈ 60 мл. Выход ≈ 3,2 кг готового хлеба: нарезать и заморозить на неделю.</p>
+  </section>
+
+  <section class="card" id="addCard" aria-labelledby="addTitle">
+    <h2 id="addTitle">Добавить продукт</h2>
+    <form id="addForm" class="addform" novalidate>
+      <input id="nName" type="text" placeholder="Например: творог или огурцы" aria-label="Название продукта" autocomplete="off">
+      <select id="nCat" aria-label="Категория">
+        <option value="Белок">Белок</option>
+        <option value="Молочка">Молочка</option>
+        <option value="Крупы и мука">Крупы и мука</option>
+        <option value="Овощи">Овощи</option>
+        <option value="Прочее">Прочее</option>
+      </select>
+      <input id="nQty" type="number" step="0.1" min="0" placeholder="Кол-во" aria-label="Количество" inputmode="decimal">
+      <select id="nUnit" aria-label="Единица">
+        <option value="шт">шт</option>
+        <option value="кг">кг</option>
+        <option value="л">л</option>
+        <option value="уп">уп</option>
+        <option value="банка">банка</option>
+        <option value="пачка">пачка</option>
+        <option value="буханка">буханка</option>
+        <option value="кочан">кочан</option>
+        <option value="пучок">пучок</option>
+        <option value="набор">набор</option>
+      </select>
+      <input id="nPrice" type="number" step="0.01" min="0" placeholder="Цена, ₽" aria-label="Цена за единицу" inputmode="decimal">
+      <button class="btn btn-primary" type="submit">Добавить</button>
+    </form>
+    <p class="save-note" id="addNote" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var KEY='shopping-budget-v1';
+  var CATS=['Белок','Молочка','Крупы и мука','Овощи','Прочее'];
+  var TODAY=new Date();
+  function todayISO(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function pad(n){return (n<10?'0':'')+n;}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+  var DEFAULTS=[
+    {id:'p1',n:'Яйца',cat:'Белок',qty:28,unit:'шт',price:20,upd:'2026-12-20',note:'только по утрам: муж 3 яйца + жена 1 яйцо = 4 × 7 = 28; полдники без яиц'},
+    {id:'p2',n:'Куриные бёдра/ножки (щи, плов, суп)',cat:'Белок',qty:2,unit:'кг',price:440,upd:'2026-12-20',note:'щи 0,6 кг + плов 0,4 + суп 0,3 + борщ 0,5 = 1,8 кг'},
+    {id:'p3',n:'Курица на завтраки и полдники',cat:'Белок',qty:3,unit:'кг',price:440,upd:'2026-12-20',note:'отварная ~2 кг мяса на двоих (≈3 кг сырых бёдер/ножек)'},
+    {id:'p4',n:'Фарш свиной',cat:'Белок',qty:1,unit:'кг',price:700,upd:'2026-12-20',note:'тушёная капуста 0,5 кг + тефтели 0,5 кг = 1 кг'},
+    {id:'p5',n:'Минтай',cat:'Белок',qty:1,unit:'кг',price:325,upd:'2026-12-20',note:'запечённый 0,4 кг + жареный 0,4 кг = 0,8 кг, берём 1 кг'},
+    {id:'p7',n:'Скумбрия с маслом (консервы)',cat:'Белок',qty:1,unit:'банка',price:170,upd:'2026-12-20',note:'запас: быстрый ужин или суп, 1–2 банки'},
+    {id:'p9',n:'Молоко 3,2%',cat:'Молочка',qty:3,unit:'л',price:150,upd:'2026-12-20',note:'овсянка 3×200 мл на двоих ≈ 1,2 л + пюре 100 мл; берём 3 л'},
+    {id:'p10',n:'Кефир',cat:'Молочка',qty:5.5,unit:'л',price:140,upd:'2026-12-20',note:'полдники 250 мл × 7 × 2 = 3,5 л + вместо яиц в полдник 250 мл × 7 = 1,75 л + оладьи 0,25 л ≈ 5,5 л'},
+    {id:'p11',n:'Сметана 15%',cat:'Молочка',qty:2,unit:'уп',price:105,upd:'2026-12-20',note:'минтай запечённый, тефтели, добавки к тарелкам — 2 уп'},
+    {id:'p12',n:'Горох',cat:'Крупы и мука',qty:0.5,unit:'кг',price:65,upd:'2026-12-20',note:'гороховый суп на 2 дня — 0,4 кг'},
+    {id:'p13',n:'Гречка',cat:'Крупы и мука',qty:1,unit:'кг',price:60,upd:'2026-12-20',note:'гарнир к щам и борщу ≈ 0,5 кг; 1 кг про запас'},
+    {id:'p14',n:'Рис',cat:'Крупы и мука',qty:0.5,unit:'кг',price:100,upd:'2026-12-20',note:'плов 300 г + тефтели 50 г = 0,35 кг'},
+    {id:'p15',n:'Макароны',cat:'Крупы и мука',qty:1,unit:'кг',price:75,upd:'2026-12-20',note:'обед Вт и ужин Вс: ~0,4–0,5 кг; 1 кг про запас'},
+    {id:'p16',n:'Овсяные хлопья',cat:'Крупы и мука',qty:0.5,unit:'кг',price:null,upd:'2026-12-20',note:'3 завтрака × 60 г × 2 ≈ 0,36 кг'},
+    {id:'p17',n:'Мука (хлеб и выпечка)',cat:'Крупы и мука',qty:2.5,unit:'кг',price:62.5,upd:'2026-12-20',note:'хлеб 4×500 г = 2 кг + оладьи ~0,2 кг + обвалка рыбы'},
+    {id:'p18',n:'Дрожжи сухие, 7 г',cat:'Крупы и мука',qty:4,unit:'пачка',price:null,upd:'2026-12-20',note:'хлеб: 4 буханки × 7 г = 28 г (4 пакетика)'},
+    {id:'p19',n:'Капуста свежая',cat:'Овощи',qty:3,unit:'кг',price:50,upd:'2026-12-20',note:'щи 0,3 + тушёная 0,5 + борщ 0,3 + салаты 0,75 = 1,85 кг, на двоих до 3 кг'},
+    {id:'p20',n:'Морковь',cat:'Овощи',qty:1.5,unit:'кг',price:80,upd:'2026-12-20',note:'зажарки в супы и салаты ≈ 1 кг; берём 1,5 кг'},
+    {id:'p21',n:'Лук',cat:'Овощи',qty:1.5,unit:'кг',price:65,upd:'2026-12-20',note:'супы, плов, тефтели, зажарки ≈ 1 кг; берём 1,5 кг'},
+    {id:'p22',n:'Свёкла',cat:'Овощи',qty:1,unit:'кг',price:null,upd:'2026-12-20',note:'борщ: 2 свёклы ≈ 0,5 кг'},
+    {id:'p24',n:'Масло растительное',cat:'Прочее',qty:0.5,unit:'л',price:null,upd:'2026-12-20',note:'зажарки, плов, салаты, хлеб ≈ 150–200 мл; 0,5 л на месяц-полтора'},
+    {id:'p25',n:'Томатная паста, 0,5 л',cat:'Прочее',qty:1,unit:'уп',price:330,upd:'2026-12-20',note:'щи, тушёная капуста, борщ, тефтели: 4–5 ст. л. на неделю'},
+    {id:'p26',n:'Арахис или семечки',cat:'Прочее',qty:0.5,unit:'кг',price:null,upd:'2026-12-20',note:'перекусы: 20–30 г × 3 дня ≈ 0,1 кг; 0,5 кг про запас'},
+    {id:'p28',n:'Сыр (жене в омлет и бутерброды)',cat:'Молочка',qty:0.3,unit:'кг',price:null,upd:'2026-12-20',note:'жене в омлет и бутерброды — ~0,3 кг'},
+    {id:'p30',n:'Соль, лавр, перец, сода',cat:'Прочее',qty:1,unit:'набор',price:null,upd:'2026-12-20',note:'соль на хлеб ≈ 35 г + супы и выпечка; набор на месяц'},
+    {id:'p31',n:'Зелень (в суп)',cat:'Овощи',qty:1,unit:'пучок',price:null,upd:'2026-12-20',note:'гороховый суп — 1 пучок'}
+  ];
+
+  var items=[];var filter='all';var storageOk=true;
+
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(raw){
+        var p=JSON.parse(raw);
+        if(Array.isArray(p)){
+          items=p.map(function(x){
+            return {id:String(x.id||('p'+Math.random().toString(36).slice(2,7))),n:String(x.n||''),cat:CATS.indexOf(x.cat)>=0?x.cat:'Прочее',
+              qty:(typeof x.qty==='number'&&isFinite(x.qty))?x.qty:0,unit:String(x.unit||'шт'),
+              price:(typeof x.price==='number'&&isFinite(x.price))?x.price:null,upd:x.upd||todayISO(),bought:!!x.bought,note:String(x.note||'')};
+          });
+          var OBSOLETE={p6:1,p8:1,p23:1,p27:1,p29:1};
+          items=items.filter(function(x){return !OBSOLETE[x.id];});
+          var dmap={};DEFAULTS.forEach(function(d){dmap[d.id]=d;});
+          items.forEach(function(x){if(!x.note&&dmap[x.id]&&dmap[x.id].note){x.note=dmap[x.id].note;}});
+          var have={};
+          items.forEach(function(x){have[x.id]=true;});
+          DEFAULTS.forEach(function(d){if(!have[d.id]){items.push(Object.assign({},d,{bought:false}));}});
+          return;
+        }
+      }
+    }catch(e){storageOk=false;}
+    items=DEFAULTS.map(function(x){return Object.assign({},x,{bought:false});});
+  }
+  function save(){
+    try{localStorage.setItem(KEY,JSON.stringify(items));storageOk=true;}
+    catch(e){storageOk=false;}
+  }
+
+  function fmt(v){
+    if(v==null||isNaN(v)){return '—';}
+    var s=v.toFixed(2).replace(/\.?0+$/,'');
+    var p=s.split('.');
+    p[0]=p[0].replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+    return p.join(',');
+  }
+  function money(v){return v==null?'—':fmt(v)+' ₽';}
+  function sumOf(it){return (it.price==null||isNaN(it.qty))?null:it.qty*it.price;}
+
+  var toastEl=document.getElementById('toast');var toastTimer=null;
+  function toast(msg){
+    toastEl.textContent=msg;toastEl.classList.add('show');
+    if(toastTimer){clearTimeout(toastTimer);}
+    toastTimer=setTimeout(function(){toastEl.classList.remove('show');},2400);
+  }
+
+  function ageInfo(iso){
+    var d=new Date(iso+'T00:00:00');
+    if(isNaN(d.getTime())){return {t:'—',old:false};}
+    var now=new Date();var a=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    var days=Math.round((a-d)/86400000);
+    var t;
+    if(days<=0){t='сегодня';}
+    else if(days===1){t='вчера';}
+    else{t=days+' дн.';}
+    return {t:t,old:days>30};
+  }
+
+  function stats(){
+    var total=0,withPrice=0,noPrice=0,bought=0;
+    items.forEach(function(it){
+      var s=sumOf(it);
+      if(s==null){noPrice++;}else{total+=s;withPrice++;}
+      if(it.bought){bought++;}
+    });
+    return {total:total,withPrice:withPrice,noPrice:noPrice,bought:bought,count:items.length};
+  }
+
+  function renderStats(){
+    var s=stats();
+    document.getElementById('totalWeek').textContent=money(s.total);
+    document.getElementById('totalHint').textContent=s.withPrice+' поз. с ценой'+(s.noPrice?' · '+s.noPrice+' без цены':'');
+    document.getElementById('totalMonth').textContent=money(s.total*30/7);
+    document.getElementById('perDay').textContent=money(s.total/14);
+    document.getElementById('perMonth').textContent=money(s.total*30/7/2);
+    document.getElementById('boughtCount').innerHTML=esc(String(s.bought))+' <small>из '+esc(String(s.count))+'</small>';
+    document.getElementById('boughtBar').style.width=(s.count?Math.round(s.bought/s.count*100):0)+'%';
+    document.getElementById('noPriceCount').textContent=String(s.noPrice);
+  }
+
+  function rowHtml(it){
+    var s=sumOf(it);
+    var a=ageInfo(it.upd);
+    return '<tr data-id="'+esc(it.id)+'"'+(it.bought?' class="done"':'')+'>'+
+      '<td class="c"><input type="checkbox" class="chk"'+(it.bought?' checked':'')+' aria-label="Куплено: '+esc(it.n)+'"></td>'+
+      '<td><span class="pname">'+esc(it.n)+'</span><span class="cat">'+esc(it.cat)+'</span>'+
+      '<input type="text" class="pnote" value="'+esc(it.note||'')+'" placeholder="заметка: сколько надо на неделю" aria-label="Заметка: '+esc(it.n)+'"></td>'+
+      '<td class="num"><input type="number" class="qty" step="0.1" min="0" value="'+esc(String(it.qty))+(it.qty===''?'':'')+'" aria-label="Количество: '+esc(it.n)+'"></td>'+
+      '<td>'+esc(it.unit)+'</td>'+
+      '<td class="num"><input type="number" class="price" step="0.01" min="0" value="'+(it.price==null?'':esc(String(it.price)))+'" placeholder="—" aria-label="Цена за единицу: '+esc(it.n)+'"></td>'+
+      '<td class="num sum'+(s==null?' none':'')+'">'+money(s)+'</td>'+
+      '<td class="age'+(a.old?' old':'')+'">'+esc(a.t)+'</td>'+
+      '<td><button type="button" class="del" aria-label="Удалить: '+esc(it.n)+'">×</button></td>'+
+    '</tr>';
+  }
+
+  function renderList(){
+    var list=items.filter(function(it){
+      if(filter==='need'){return !it.bought;}
+      if(filter==='done'){return it.bought;}
+      return true;
+    });
+    var tb=document.getElementById('itemList');
+    if(!list.length){
+      tb.innerHTML='<tr><td colspan="8"><div class="empty">'+(filter==='done'?'Пока ничего не отмечено как купленное.':'Список пуст — добавь продукты ниже.')+'</div></td></tr>';
+      return;
+    }
+    tb.innerHTML=list.map(rowHtml).join('');
+  }
+  function render(){renderStats();renderList();}
+
+  function findItem(id){
+    for(var i=0;i<items.length;i++){if(items[i].id===id){return items[i];}}
+    return null;
+  }
+
+  document.getElementById('itemList').addEventListener('input',function(ev){
+    var el=ev.target;
+    var tr=el.closest('tr');if(!tr){return;}
+    var it=findItem(tr.getAttribute('data-id'));if(!it){return;}
+    if(el.classList.contains('qty')){
+      var q=parseFloat(String(el.value).replace(',','.'));
+      it.qty=isNaN(q)||q<0?0:q;
+      var s=sumOf(it);
+      var sc=tr.querySelector('.sum');
+      if(sc){sc.textContent=money(s);sc.className='num sum'+(s==null?' none':'');}
+      save();renderStats();
+    }else if(el.classList.contains('price')){
+      var p=String(el.value).trim()===''?null:parseFloat(String(el.value).replace(',','.'));
+      if(p!==null&&(isNaN(p)||p<0)){p=null;}
+      it.price=p;it.upd=todayISO();
+      var s2=sumOf(it);
+      var sc2=tr.querySelector('.sum');
+      if(sc2){sc2.textContent=money(s2);sc2.className='num sum'+(s2==null?' none':'');}
+      var ac=tr.querySelector('.age');
+      if(ac){ac.textContent='сегодня';ac.className='age';}
+      save();renderStats();
+    }else if(el.classList.contains('pnote')){
+      it.note=el.value;save();
+    }
+  });
+  document.getElementById('itemList').addEventListener('change',function(ev){
+    var el=ev.target;
+    if(!el.classList.contains('chk')){return;}
+    var tr=el.closest('tr');var it=findItem(tr.getAttribute('data-id'));
+    if(!it){return;}
+    it.bought=el.checked;
+    tr.classList.toggle('done',it.bought);
+    save();renderStats();
+    if(filter!=='all'){renderList();}
+  });
+  document.getElementById('itemList').addEventListener('click',function(ev){
+    var btn=ev.target.closest('.del');if(!btn){return;}
+    var tr=btn.closest('tr');var id=tr.getAttribute('data-id');
+    var it=findItem(id);if(!it){return;}
+    if(!window.confirm('Удалить «'+it.n+'» из списка?')){return;}
+    items=items.filter(function(x){return x.id!==id;});
+    save();render();toast('Удалено: '+it.n);
+  });
+
+  document.getElementById('filters').addEventListener('click',function(ev){
+    var b=ev.target.closest('.fchip');if(!b){return;}
+    filter=b.getAttribute('data-f');
+    document.querySelectorAll('.fchip').forEach(function(c){c.setAttribute('aria-pressed',c===b?'true':'false');});
+    renderList();
+  });
+
+  document.getElementById('addForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var nameEl=document.getElementById('nName');
+    var name=nameEl.value.trim();
+    var note=document.getElementById('addNote');
+    if(!name){note.textContent='Напиши название продукта.';note.className='save-note error';nameEl.classList.add('invalid');nameEl.focus();return;}
+    nameEl.classList.remove('invalid');
+    var qty=parseFloat(document.getElementById('nQty').value.replace(',','.'));
+    if(isNaN(qty)||qty<0){qty=1;}
+    var priceRaw=document.getElementById('nPrice').value.trim();
+    var price=priceRaw===''?null:parseFloat(priceRaw.replace(',','.'));
+    if(price!==null&&(isNaN(price)||price<0)){price=null;}
+    items.push({id:'p'+Date.now()+Math.random().toString(36).slice(2,5),n:name,cat:document.getElementById('nCat').value,
+      qty:qty,unit:document.getElementById('nUnit').value,price:price,upd:todayISO(),bought:false,note:''});
+    save();
+    ev.target.reset();
+    note.textContent='Добавлено: '+name;note.className='save-note';
+    if(!storageOk){note.textContent='Добавлено, но браузер не сохраняет данные — сделай экспорт CSV.';note.className='save-note error';}
+    render();toast('Добавлено: '+name);
+  });
+
+  document.getElementById('uncheckBtn').addEventListener('click',function(){
+    var any=items.some(function(i){return i.bought;});
+    if(!any){toast('Отметок «куплено» пока нет');return;}
+    items.forEach(function(i){i.bought=false;});
+    save();render();toast('Отметки сняты — список готов к новой закупке');
+  });
+
+  document.getElementById('resetListBtn').addEventListener('click',function(){
+    if(!window.confirm('Вернуть список продуктов и количества по меню на неделю? Текущие правки цен и количеств будут перезаписаны.')){return;}
+    items=DEFAULTS.map(function(d){return Object.assign({},d,{bought:false});});
+    save();render();toast('Список восстановлен по меню на неделю');
+  });
+
+  document.getElementById('exportBtn').addEventListener('click',function(){
+    if(!items.length){toast('Список пуст');return;}
+    var head=['Продукт','Категория','Кол-во','Ед.','Цена за ед.','Сумма','Куплено','Цена обновлена','Заметка'];
+    var rows=items.map(function(it){
+      var s=sumOf(it);
+      return [it.n,it.cat,it.qty,it.unit,it.price==null?'':it.price,s==null?'':s.toFixed(2).replace('.',','),it.bought?'да':'нет',it.upd,it.note||''];
+    });
+    function cell(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';}
+    var csv='\ufeff'+[head].concat(rows).map(function(r){return r.map(cell).join(';');}).join('\r\n');
+    try{
+      var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a');a.href=url;a.download='spisok-pokupok-'+todayISO()+'.csv';
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
+      setTimeout(function(){URL.revokeObjectURL(url);},2000);
+      toast('Файл CSV сформирован');
+    }catch(e){toast('Браузер не дал скачать файл');}
+  });
+  document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+
+  load();
+  render();
+  if(!storageOk){toast('Браузер не сохраняет данные — изменения живут до перезагрузки');}
+})();
+</script>
+<script>
+(function(){
+  var installBtn=document.getElementById('installBtn');
+  var deferred=null;
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;if(installBtn){installBtn.hidden=false;}
+  });
+  if(installBtn){
+    installBtn.addEventListener('click',function(){
+      if(!deferred){return;}
+      deferred.prompt();
+      deferred.userChoice.then(function(){deferred=null;installBtn.hidden=true;});
+    });
+  }
+  window.addEventListener('appinstalled',function(){if(installBtn){installBtn.hidden=true;}});
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
